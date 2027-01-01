@@ -15,6 +15,9 @@ final class Pack {
     final LinkedHashMap<String,String> dest=new LinkedHashMap<>();
     String model; long modelSize; float pmxVersion;
     int images,vertices,missing,offset,tail;
+    int nativeMatched,nativeParts,nativeTextures;
+    String preferredNative="";
+    final Map<String,int[]> nativeStats=new HashMap<>();
     Charset encoding;
     static String leaf(String name){return name.substring(name.lastIndexOf('/')+1);}
     static String id(String name){return name.toLowerCase(Locale.ROOT);}
@@ -39,6 +42,18 @@ final class Pack {
                 require(e.getSize()>=0&&e.getSize()<=MAX&& (total+=e.getSize())<=1024*MB,"解压后单文件上限 512 MB，总计 1 GB");
                 s=normalize(s);String k=id(s);require(names.add(k),"ZIP 内存在重名路径，请整理后重试");
                 if(k.endsWith(".pmx"))models.add(raw);
+                if(k.equals("native-stats.tsv")&&e.getSize()<=16384&&z.getEntry("mesh-preview.json")!=null){
+                    int best=-1;
+                    try(BufferedReader in=new BufferedReader(new InputStreamReader(z.getInputStream(e),StandardCharsets.UTF_8))){
+                        String line;
+                        while((line=in.readLine())!=null){
+                            if(!line.matches("mesh_[0-9]{3}\\.pmx(\\t[0-9]{1,8}){4}"))continue;
+                            String[] v=line.split("\\t");int faces=Integer.parseInt(v[1]);
+                            nativeStats.put(v[0],new int[]{Integer.parseInt(v[2]),Integer.parseInt(v[3]),Integer.parseInt(v[4])});
+                            if(faces>best){best=faces;preferredNative=v[0];}
+                        }
+                    }
+                }
                 if(k.matches(".*\\.(png|jpe?g|bmp|dds|tga|webp|spa|sph|tiff?|gif)")){
                     images++; paths.put(k,raw); String base=leaf(k);
                     leaves.put(base,leaves.containsKey(base)?"":raw);
@@ -104,6 +119,8 @@ final class Pack {
             long remaining=z.getEntry(key).getSize()-tail;
             require(remaining>=4,"模型不完整，未找到材质表");
             int materials=r.i();
+            int[] stats=nativeStats.get(key);
+            nativeParts=materials;nativeMatched=stats==null?0:stats[1];nativeTextures=stats==null?0:stats[2];
             require(materials>=0&&materials<=65536&&remaining>=4L+materials*84L,"材质表长度异常");
             modelSize=z.getEntry(key).getSize();pmxVersion=version;model=key;
         }catch(EOFException e){throw new IOException("PMX 数据不完整，请重新打包");}

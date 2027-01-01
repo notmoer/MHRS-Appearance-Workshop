@@ -30,8 +30,21 @@ Object.assign(d,{file:true,model:true,bones:true,parts:2});Object.assign(s,{read
 const repair=new E();repair.textContent='修复异常权重';repair.onclick=()=>assert.fail('must not execute repair');$('#boneTools').querySelectorAll=()=>[repair];
 search('unmapped').onclick();assert.equal(calls.at(-1),'bones8');assert(repair.classList.contains('foundTarget'));
 d.mesh=true;assert.match(search('修复异常权重').children[1].textContent,/PMX/);d.mesh=false;
+assert.match(search('计算骨骼').children[1].textContent,/PMX 不适用/);
+d.mesh=true;Object.assign(s,{nativeMesh:true,mode:0});
+search('计算骨骼').onclick();assert.equal(calls.at(-1),'page1');assert($('#nativeCalc').seen);
+search('全部模型').onclick();assert.equal(calls.at(-1),'page1');assert($('#nativeScope').seen);
+d.mesh=false;Object.assign(s,{nativeMesh:false,mode:1});
 search('导出 PAK').onclick();assert.equal(calls.at(-1),'page1');assert($('#jobActions a[href="action/make"]').seen);
 Object.assign(s,{status:'ok',files:[555]});search('PAK 导出').onclick();assert.equal(calls.at(-1),'page2');assert($('#jobActions a[href="action/file-0"]').seen);
 search('松石青').onclick();assert.equal(calls.at(-1),'layout');assert($('[data-choice=milk]').seen);
 assert.equal(search('不存在的功能').textContent.includes('未找到'),true);assert(window.deskBack());assert($('found').hidden);
-console.log('PASS',catalog.length,'catalog entries; palette preview/cancel/default/save, safe fallback, bones, page 1/2, highlight, no results');
+// Calculation must not depend on the PMX recipe, model renderer, or a selected production mode.
+$('pages').append(new E(),new E(),new E());$('nativeScope').append(new E(),new E());
+require('../assets/studio.js');
+const game={ready:true,nativeMesh:true,model:'mesh_005.pmx',nativeModelCount:5,nativeMatched:2,nativeParts:3,nativeTextures:1,mode:0,platform:'NS',quality:1};
+statusStudio(game);studioFeatures.go(1);assert.equal($('nativeTools').hidden,false);assert.equal($('nativeCalc').href,'action/nativebones');
+$('nativeScope').children[1].onclick();statusStudio({...game,platform:'PC'});assert.equal($('nativeCalc').href,'action/nativeall');
+statusStudio({...game,model:'mesh_003.pmx'});assert.equal($('nativeCalc').href,'action/nativebones');
+statusStudio({...game,nativeMesh:false,model:'m.pmx',mode:1});assert.equal($('nativeTools').hidden,true);assert.equal($('jobActions').children[0].href,'action/make');
+console.log('PASS',catalog.length,'catalog entries; palette preview/cancel/default/save, safe fallback, bones, native calculation, page 1/2, highlight, no results');

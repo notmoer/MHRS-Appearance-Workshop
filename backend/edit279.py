@@ -123,6 +123,14 @@ def process(home,lib,source,platform,name,edit,kind,dest):
         if kind=='import':
             import meshio279
             return str(meshio279.convert(source,dest))+' 个网格模型'
+        if kind in ('nativebones','nativeall'):
+            import nativebones
+            origin=Path(source).with_name('origin.bin')
+            if not origin.is_file():raise ValueError('请先导入原始游戏模型')
+            with zipfile.ZipFile(source) as preview:
+                if preview.getinfo('mesh-preview.json').file_size>4*1024**2:raise ValueError('模型清单过大')
+                manifest=json.loads(preview.read('mesh-preview.json'))
+            return nativebones.calculate(origin,manifest,name,Path(dest),kind=='nativeall')
         changes=json.loads(edit);bones=changes.get('bones',{});materials=changes.get('materials',{})
         with zipfile.ZipFile(source) as z:
             try:
@@ -171,7 +179,8 @@ def process(home,lib,source,platform,name,edit,kind,dest):
                         import meshio279
                         index=int(pm.stem.split('_')[-1])-1
                         if not native_source.is_file():raise ValueError('请导入原始游戏网格')
-                        count=meshio279.writeback(str(native_source),str(pm),dest,index,materials,bones=bones)
+                        links=json.loads(z.read('mesh-preview.json'))['models'][index].get('links')
+                        count=meshio279.writeback(str(native_source),str(pm),dest,index,materials,bones=bones,links=links)
                         return f'原生 MESH · LOD0 {count} 顶点。已回读骨架、八槽蒙皮与材质改绑；未验证游戏兼容性。'
                     import calc279
                     return calc279.calculate(str(pm),str(base/'template'),dest,kind)

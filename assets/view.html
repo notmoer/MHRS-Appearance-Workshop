@@ -16,13 +16,18 @@
  </div><div id="sorter"></div><div class="editline"><label><input type="checkbox" id="density">紧凑间距</label><label><input type="checkbox" id="first3d">优先查看模型</label></div><div class="editline"><button id="cancelLayout">取消</button><a class="primary" id="saveLayout" href="action/layout-012-0-1-base">保存排版</a></div></section></div>
  <nav id="nav"><div class="filter"><strong>工程资源 <small id="total"></small></strong><select id="scope"><option>全部资源</option><option>模型文件</option><option>贴图文件</option></select></div>
  <div class="scroll" id="tree"></div><details id="summary"><summary>对象摘要</summary><div id="keys"></div></details></nav>
- <header id="object"><div id="cube">◇</div><div id="identity"><strong id="name">新建外观</strong><small id="source">导入含模型和贴图的 ZIP</small></div><span id="badge"></span>
+ <header id="object"><div id="cube">◇</div><div id="identity"><strong id="name">新建外观</strong><small id="source">导入 PMX、MESH、PAK 或 ZIP</small></div><span id="badge"></span>
  <div id="platform"><a href="action/ns" id="ns">NS</a><a href="action/pc" id="pc">PC</a></div><a class="soft" href="action/open">↓ 导入素材</a><a class="primary" href="action/export" id="save">↑ 工程 ZIP</a></header>
  <section id="studio" hidden>
   <section id="rail"><div id="railTop"><small>MHRS　/　PL279</small><strong id="phase">外观制作</strong></div><div id="jobInfo"></div><div id="jobActions"></div></section>
   <div id="paper">
    <section id="setup">
     <div class="setting"><div class="legend">目标平台</div><div class="choices" id="formats"><a href="action/ns">Switch · NS</a><a href="action/pc">PC · STM</a></div></div>
+    <section id="nativeTools" aria-label="游戏模型骨骼与权重" hidden>
+     <div class="setting"><div class="legend">计算范围</div><div class="choices" id="nativeScope" role="group" aria-label="计算范围"><button type="button" aria-pressed="true">当前模型</button><button type="button" aria-pressed="false">全部模型</button></div></div>
+     <a class="primary" id="nativeCalc" href="action/nativebones" aria-describedby="nativeHint">计算骨骼</a>
+     <p id="nativeHint">仅从原始游戏模型导出骨骼与权重 ZIP，不含工作台编辑，不回写。无需选择制作方式。</p>
+    </section>
     <div class="setting"><div class="legend">制作方式</div><div class="choices" id="modes"><a href="action/mode-1">工作台物理</a><a href="action/mode-3">静态</a></div></div>
     <p id="hintMode"></p><div id="fxCount" class="mint"></div>
     <div class="setting"><div class="legend">贴图画质</div><div class="choices" id="qualities"><a href="action/quality-0">高清</a><a href="action/quality-1">均衡</a><a href="action/quality-2">快速</a></div></div>
@@ -46,7 +51,7 @@
  <div class="entryActions"><a class="primary" href="action/open">↓ 导入模型</a><a class="soft" id="resume" href="action/resume" hidden>继续上次工程</a></div>
  <dl><dt>ZIP</dt><dd>推荐将 PMX 和贴图一起压缩，保留相对目录。多个模型可在导入后选择。</dd>
  <dt>PMX</dt><dd>单独导入可查看网格和骨骼；缺少外部贴图时使用材质色。</dd>
- <dt>MESH / PAK</dt><dd>支持 Rise 网格和部分未加密资源包，按材质分色预览。</dd></dl>
+ <dt>MESH / PAK</dt><dd>支持 Rise 网格、散件 ZIP 和部分未加密资源包。尝试匹配包内贴图，未匹配部件使用材质色。可在「外观制作」计算骨骼。</dd></dl>
 </div>
 <section id="boneDock" hidden aria-label="骨骼编辑"><div id="boneTools"></div></section>
 <main><canvas id="screen"></canvas><div id="stats">读取模型中…</div><div id="state"></div><div id="hint">单指旋转 · 双指缩放与平移</div>

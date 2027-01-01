@@ -47,13 +47,21 @@ final class Studio {
         return out;
     }
     String platform(){return a.ns?"switch":"pc";}
+    static boolean nativeMesh(Pack p){return p!=null&&new File(p.file.getParentFile(),"origin.bin").isFile();}
+    static void nativeInfo(JSONObject out,Pack p)throws JSONException{
+        boolean game=nativeMesh(p);out.put("nativeMesh",game);
+        if(game)out.put("nativeMatched",p.nativeMatched).put("nativeParts",p.nativeParts).put("nativeTextures",p.nativeTextures).put("nativeModelCount",p.models.size());
+    }
     void tool(String id){
-        Pack p=a.pack;String v=edits(p),target=platform();
-        String filename=id.equals("pmx")?"edited.pmx":id.equals("mesh")?"model.mesh.2109148288":id.equals("lua")?"pl279_LuaBoneSystem.zip":"pl279_weights.zip";
-        a.work(id.equals("pmx")?"写入原生 PMX 并重新校验…":id.equals("mesh")?"写入原生 MESH 并回读…":"计算骨骼映射和权重…",()->{
+        Pack p=a.pack;if(p==null)return;
+        boolean calc=id.equals("nativebones")||id.equals("nativeall");
+        if(calc&&!nativeMesh(p)){a.note("请先导入游戏 MESH、PAK 或散件 ZIP");return;}
+        String v=calc?"{}":edits(p),target=platform();
+        String filename=calc?(id.equals("nativeall")?"MESH_全部":"MESH_当前")+"_骨骼与权重.zip":id.equals("pmx")?"edited.pmx":id.equals("mesh")?"model.mesh.2109148288":id.equals("lua")?"pl279_LuaBoneSystem.zip":"pl279_weights.zip";
+        a.work(calc?"正在计算原始游戏模型的骨骼和权重…":id.equals("pmx")?"写入原生 PMX 并重新校验…":id.equals("mesh")?"写入原生 MESH 并回读…":"计算骨骼映射和权重…",()->{
             File tmp=File.createTempFile("standalone", ".part",p.file.getParentFile());String msg;
             try{msg=Engine.edit(a.getApplicationContext(),p.file,target,p.model,v,id,tmp);Pack.require(tmp.length()>0,"未生成文件");}
-            catch(Exception ex){tmp.delete();throw ex;}
+            catch(Exception|LinkageError|OutOfMemoryError ex){tmp.delete();throw ex;}
             return ()->new AlertDialog.Builder(a).setTitle(filename).setMessage(msg).setNegativeButton("取消",(d,i)->tmp.delete()).setOnCancelListener(d->tmp.delete()).setPositiveButton("另存为",(d,i)->{
                 prefs.edit().putString("standalone",tmp.getName()).apply();
                 Intent it=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(filename.endsWith(".zip")?"application/zip":"application/octet-stream").putExtra(Intent.EXTRA_TITLE,filename).putExtra(Intent.EXTRA_LOCAL_ONLY,true);
@@ -150,15 +158,21 @@ final class Studio {
                 try(DataInputStream check=new DataInputStream(new FileInputStream(file))){int header=check.readInt();nativeMesh=header==0x4d455348||header==0x4b504b41;}
                 if(!nativeMesh)prepareZip(file);
                 if(!nativeMesh)try(ZipFile zip=new ZipFile(file)){
+                    // Keep PMX priority. Otherwise the native reader checks MESH/KPKA signatures,
+                    // including loose files and PAK entries without conventional extensions.
+                    Pack.require(zip.size()<=6000,"ZIP 条目过多，最多 6000 项");
+                    nativeMesh=true;Enumeration<? extends ZipEntry> list=zip.entries();
+                    while(list.hasMoreElements()){
+                        ZipEntry entry=list.nextElement();String n=entry.getName().replace('\\','/');
+                        if(entry.isDirectory()||n.startsWith("__MACOSX/")||Pack.leaf(n).startsWith("._"))continue;
+                        if(Pack.id(Pack.normalize(n)).endsWith(".pmx")){nativeMesh=false;break;}
+                    }
                     ZipEntry project=zip.getEntry("atelier7/atelier-edits.json"),mesh=zip.getEntry("atelier7/source.mesh");
-                    if(project!=null&&mesh!=null){
+                    if(nativeMesh&&project!=null&&mesh!=null){
                         Pack.require(project.getSize()>0&&project.getSize()<=4500000&&mesh.getSize()>0&&mesh.getSize()<=Pack.MAX&&zip.size()==2,"原生网格工程不完整");
                         ByteArrayOutputStream bytes=new ByteArrayOutputStream();try(InputStream input=zip.getInputStream(project)){Pack.copy(input,bytes,4500000);}
                         nativeEdits=bytes.toString("UTF-8");Pack.require(nativeEdits.length()<=1500000,"编辑记录超限");new JSONObject(nativeEdits);
                     }
-                    boolean model=false,game=false;Enumeration<? extends ZipEntry> list=zip.entries();
-                    while(list.hasMoreElements()){String n=list.nextElement().getName().toLowerCase(Locale.ROOT);if(n.endsWith(".pmx"))model=true;if(n.endsWith(".pak")||n.contains(".mesh.")||n.endsWith(".mesh"))game=true;}
-                    nativeMesh=nativeEdits!=null||game&&!model;
                 }
                 if(nativeMesh){
                     File old=new File(dir,"origin.bin");Pack.require(file.renameTo(old),"无法保留网格原件");
@@ -229,6 +243,7 @@ final class Studio {
         JSONObject obj=new JSONObject();
         try{
             obj.put("ready",a.pack!=null).put("model",a.pack==null?"":a.pack.model).put("missing",a.pack==null?0:a.pack.missing);
+            nativeInfo(obj,a.pack);
             obj.put("platform",a.platform()).put("mode",mode).put("quality",quality).put("recipe",recipe).put("lastModel",lastModel);
             obj.put("status",result==null?"":result.optString("status","error")).put("message",result==null?"":result.optString("message",""));
             obj.put("risks",result==null?new JSONArray():result.optJSONArray("risks"));

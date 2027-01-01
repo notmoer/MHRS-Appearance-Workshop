@@ -25,7 +25,8 @@ def inflate(raw, size):
         except zlib.error: pass
     raise ValueError('PAK 压缩流异常')
 
-def entries(source):
+def entries(source, resources=False):
+    kinds=(b'MESH',b'MDF\0',b'TEX\0') if resources else (b'MESH',)
     budget=768*MB
     def charge(n):
         nonlocal budget
@@ -35,27 +36,30 @@ def entries(source):
         f.seek(o); b=f.read(n); check(len(b)==n,'输入文件截断');return b
     def scan(f,length,label):
         sig=read(f,0,4)
-        if sig==b'MESH':
+        if sig in kinds:
             check(length<=MAX,'单个 MESH 超过 128 MB');charge(length)
-            yield label,read(f,0,length);return
+            raw=read(f,0,length)
+            yield (label,raw,None) if resources else (label,raw)
+            return
         check(sig==b'KPKA','未识别的模型格式')
         _,major,minor,flags,count,_=struct.unpack('<4sBBHII',read(f,0,16))
         check(not(flags&8),'不支持加密 PAK'); stride=48 if major>=4 else 24
         end=16+stride*count;check(count<=32000 and end<=length,'PAK 条目异常或过多')
         table=read(f,16,end-16)
         for i in range(count):
-            if stride==48: _,off,sz,want,attr,_=struct.unpack_from('<6Q',table,stride*i)
-            else: off,sz,_=struct.unpack_from('<3Q',table,stride*i);want=sz;attr=0
+            if stride==48: key,off,sz,want,attr,_=struct.unpack_from('<6Q',table,stride*i)
+            else: off,sz,key=struct.unpack_from('<3Q',table,stride*i);want=sz;attr=0
             if sz<4 or sz>MAX or want>MAX or attr&0xff0000: continue
             check(end<=off<=length-sz,'PAK 条目越界')
             if attr&15==0:
-                if read(f,off,4)!=b'MESH': continue
+                if read(f,off,4) not in kinds: continue
                 charge(sz);data=read(f,off,sz)
             elif attr&15==1 and want>=4:
                 charge(want+sz);data=inflate(read(f,off,sz),want)
-                if data[:4]!=b'MESH':continue
+                if data[:4] not in kinds:continue
             else:continue
-            yield label+'#'+str(i),data
+            title=label+'#'+str(i)
+            yield (title,data,key) if resources else (title,data)
     with open(source,'rb') as f:
         length=os.fstat(f.fileno()).st_size
         check(4<=length<=512*MB,'输入为空或超过 512 MB')
@@ -70,10 +74,10 @@ def entries(source):
                 if m.file_size<4 or m.file_size>MAX or m.compress_type not in (0,8):continue
                 with z.open(m) as member:
                     sig=member.read(4)
-                    if sig not in (b'MESH',b'KPKA'):continue
+                    if sig not in kinds and sig!=b'KPKA':continue
                     charge(m.file_size);data=sig+member.read(m.file_size)
                     check(len(data)==m.file_size,'ZIP 条目截断')
-                yield from scan(io.BytesIO(data),len(data),name[:512])
+                yield from scan(io.BytesIO(data),len(data),name)
 
 class Mesh:
     def __init__(self,b):
@@ -158,9 +162,10 @@ class Mesh:
                 self.palette=np.frombuffer(b,'<u2',ns,sk+48)
                 check(self.palette.max()<nb,'蒙皮索引表异常')
 
-    def pmx(self,out,title):
+    def pmx(self,out,title,links=None):
         put=out.write
-        put(HEADER+text(title)+text('')+text('MHRS LOD0 / Preview colors / no MDF or TEX')+text(''))
+        refs=list(dict.fromkeys(s for s in links or [] if s))
+        put(HEADER+text(title)+text('')+text('MHRS LOD0 / MDF base color' if refs else 'MHRS LOD0 / Preview colors / no MDF or TEX')+text(''))
         put(P('<i',len(self.ids)))
         for i in range(0,len(self.ids),32768):
             ids=self.ids[i:i+32768];v=np.zeros(len(ids),V)
@@ -177,12 +182,15 @@ class Mesh:
                 v['ids']=self.palette[joints];weights[weights.sum(axis=1)==0,0]=1
                 v['w']=weights/weights.sum(axis=1,keepdims=True)
             put(v.tobytes())
-        put(P('<i',len(self.tri)));put(self.tri.tobytes());put(P('<ii',0,len(self.parts)))
-        for label,mi,count in self.parts:
-            c=colorsys.hsv_to_rgb((mi*.618+.53)%1,.26,.88)
+        put(P('<i',len(self.tri)));put(self.tri.tobytes());put(P('<i',len(refs)))
+        for ref in refs:put(text(ref))
+        put(P('<i',len(self.parts)))
+        for j,(label,mi,count) in enumerate(self.parts):
+            index=refs.index(links[j]) if links and links[j] else -1
+            c=(1.,1.,1.) if index>=0 else colorsys.hsv_to_rgb((mi*.618+.53)%1,.26,.88)
             put(text(label)+text(''))
             put(P('<11fB5f',*c,1,0,0,0,1,.34,.34,.34,1,0,0,0,1,1))
-            put(P('<iiBBBii',-1,-1,0,1,0,0,count))
+            put(P('<iiBBBii',index,-1,0,1,0,0,count))
         put(P('<i',len(self.rig)))
         for label,xyz,parent in self.rig:
             put(text(label)+text('')+P('<3fhiH3f',*xyz,parent,0,0x1e,0,.12,0))
@@ -193,15 +201,20 @@ def target(output,*sources):
     check(not os.path.islink(output) and (not os.path.exists(output) or os.path.getsize(output)==0),'目标文件已存在')
 
 def convert(source,output):
+    import tempfile,appearance279
     target(output,source);models=[];size=0
-    with zipfile.ZipFile(output,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(output))) as tmp, zipfile.ZipFile(output,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:
+        library=appearance279.Materials(entries(source,True),tmp)
         for i,(name,data) in enumerate(entries(source)):
             check(i<48,'同一压缩包中 MESH 太多，请拆分导入')
             m=Mesh(data);size+=len(m.ids)*V.itemsize+4*len(m.tri)
             check(size<=256*MB,'预览工程过大，请拆分导入')
             path='mesh_%03d.pmx'%(i+1)
-            with z.open(path,'w') as dest:m.pmx(dest,name)
+            links,details=library.bind(name,m,z)
+            with z.open(path,'w') as dest:m.pmx(dest,name,links)
             record=dict(source=name,path=path,vertices=len(m.ids),triangles=len(m.tri)//3,bones=len(m.rig),parts=len(m.parts))
+            import hashlib
+            record.update(links=links,materials=details,matched=sum(bool(t) for t in links),textures=len(set(filter(None,links))),mesh_sha256=hashlib.sha256(data).hexdigest())
             if m.skin is not None:
                 # Full, byte-exact, original skin stream; no PMX truncation in sidecar or writeback.
                 raw='original/mesh_%03d.skin8'%(i+1)
@@ -216,7 +229,11 @@ def convert(source,output):
             models.append(record)
             del m,data
         check(models,'未发现支持的 Rise MESH，请使用裸 MESH、ZIP 或未加密的原样 / Deflate PAK')
-        z.writestr('mesh-preview.json',json.dumps(dict(lod=0,textures=False,models=models),ensure_ascii=False).encode())
+        info=dict(lod=0,textures=bool(library.previews),models=models,warnings=library.warnings)
+        manifest=json.dumps(info,ensure_ascii=False).encode()
+        check(len(manifest)<=4*MB,'材质引用过多，请拆包导入')
+        z.writestr('mesh-preview.json',manifest)
+        z.writestr('native-stats.tsv',''.join('{path}\t{triangles}\t{parts}\t{matched}\t{textures}\n'.format(**item) for item in models))
     return len(models)
 
 def _index(value,n,kind):
@@ -359,7 +376,7 @@ class _ProxyCheck:
     def write(self,expected):
         check(self.stream.read(len(expected))==expected,'代理 PMX 与原生网格不一致，请使用原始代理并清除试摆')
 
-def writeback(source,edited,output,index=0,materials=None,bones=None):
+def writeback(source,edited,output,index=0,materials=None,bones=None,links=None):
     """Legacy PMX position edit, or stable original proxy + native bind/paint edits."""
     target(output,source,edited)
     check(type(index) is int and 0<=index<48,'MESH 序号越界')
@@ -378,7 +395,7 @@ def writeback(source,edited,output,index=0,materials=None,bones=None):
         bind,paint=bones.get('bind',{}),bones.get('paint',{})
         check(isinstance(bind,dict) and isinstance(paint,dict),'原生骨骼或笔刷数据格式无效')
         with open(edited,'rb') as f:
-            m.pmx(_ProxyCheck(f),title);check(not f.read(1),'代理 PMX 尾部被修改')
+            m.pmx(_ProxyCheck(f),title,links);check(not f.read(1),'代理 PMX 尾部被修改')
         binding=_bind(m,out,bind) if bind else None
         painting=_paint(m,out,paint) if paint else {}
         _verify(m,out,binding,painting,rebind)

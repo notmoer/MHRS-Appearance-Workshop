@@ -108,7 +108,7 @@ public final class Main extends Activity {
         LinearLayout foot=box(false);foot.setBackground(shape(WHITE,20,LINE));pad(foot,16,12);
         if(busy){ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setIndeterminate(true);put(foot,bar,0);}
         else if(!edit){TextView hint=txt(done?"已保存到所选位置":"基础模式 · 请启用系统 WebView 使用制作与预览",12,MUTED,false);hint.setGravity(Gravity.CENTER);put(foot,hint,0);}
-        String action=edit?"保存排版":pack==null?"导入 ZIP，开始制作":pack.missing>0?"查看缺失贴图":"一键制作 "+platform()+" 工程包";
+        String action=edit?"保存排版":pack==null?"导入素材":pack.missing>0?"查看缺失贴图":"一键制作 "+platform()+" 工程包";
         TextView primary=btn(busy?progress:action,WHITE,busy?MUTED:GREEN,()->{
             if(edit){pref.edit().putString("order",order).putBoolean("compact",compact).putBoolean("banner",banner).apply();edit=false;render();note("已保存排版");}
             else if(pack==null)open();else if(pack.missing>0)details();else export();});
@@ -120,8 +120,8 @@ public final class Main extends Activity {
         ImageView image=new ImageView(this);image.setImageBitmap(sky);image.setScaleType(ImageView.ScaleType.FIT_XY);f.addView(image,MATCH_PARENT,MATCH_PARENT);
         LinearLayout words=box(false);pad(words,18,compact?13:19);words.setMinimumHeight(dp(compact?96:123));
         TextView small=txt("MHRS   /   PL279",11,GOLD,true);small.setLetterSpacing(.13f);put(words,small,0);
-        put(words,txt(pack==null?"新建外观":pack.missing>0?"待补贴图":"素材已就绪",compact?21:24,WHITE,true),8);
-        put(words,txt(pack==null?"PMX 模型 + 贴图":platform()+"  ·  "+pack.vertices+" 顶点",12,0xffc3e3da,false),5);
+        put(words,txt(pack==null?"新建外观":Studio.nativeMesh(pack)?"游戏 MESH":pack.missing>0?"待补贴图":"素材已就绪",compact?21:24,WHITE,true),8);
+        put(words,txt(pack==null?"PMX / MESH / PAK / ZIP":platform()+"  ·  "+pack.vertices+" 顶点",12,0xffc3e3da,false),5);
         f.addView(words,new FrameLayout.LayoutParams(WRAP_CONTENT,WRAP_CONTENT));put(body,f,edit?space:0);
     }
     void options(){
@@ -137,10 +137,10 @@ public final class Main extends Activity {
         LinearLayout head=box(true);head.addView(badge("0"+(pos+1),GREEN,SOFT));flex(head,txt(names[id],16,INK,true),9);
         if(edit){for(int by:new int[]{-1,1}){boolean ok=pos+by>=0&&pos+by<3;TextView arrow=btn(by<0?"↑":"↓",ok?GREEN:0xffc4cfce,WHITE,()->move(pos,by));arrow.setTextSize(20);arrow.setEnabled(ok);arrow.setContentDescription(names[id]+(by<0?"上移":"下移"));head.addView(arrow,dp(46),dp(48));}}
         else if(id==1)head.addView(txt(ns?"Switch":"Steam",13,MUTED,false));
-        else if(id==2)head.addView(badge(pack==null?"待导入":pack.missing>0?"缺 "+pack.missing+" 项":"已关联",pack!=null&&pack.missing>0?ORANGE:GREEN,pack!=null&&pack.missing>0?0xffffefda:SOFT));
+        else if(id==2)head.addView(badge(pack==null?"待导入":pack.missing>0?"缺 "+pack.missing+" 项":Studio.nativeMesh(pack)?"贴图 "+pack.nativeTextures+" 张":pack.refs.isEmpty()?"无贴图引用":"已关联",pack!=null&&pack.missing>0?ORANGE:GREEN,pack!=null&&pack.missing>0?0xffffefda:SOFT));
         put(panel,head,0);LinearLayout row=box(true);
         if(id==0){
-            flex(row,btn(pack==null?"↓  导入 ZIP":"↓  更换 ZIP",WHITE,INK,()->{if(!edit)open();}),0);
+            flex(row,btn(pack==null?"↓  导入素材":"↓  更换素材",WHITE,INK,()->{if(!edit)open();}),0);
             TextView out=btn("↑  导出 ZIP",pack==null?MUTED:GREEN,pack==null?BG:SOFT,()->{if(!edit)export();});
             flex(row,out,10);put(panel,row,space);
             if(pack!=null)put(panel,btn("查看 3D 模型    ›",GREEN,SOFT,this::show3D),8);
@@ -150,10 +150,11 @@ public final class Main extends Activity {
                 boolean selected=ns==pick;TextView t=btn((selected?"✓   ":"")+(pick?"NS":"PC"),selected?GREEN:INK,selected?SOFT:BG,()->{if(edit||ns==pick)return;ns=pick;done=false;pref.edit().putBoolean("ns",ns).apply();render();});
                 t.setBackground(shape(selected?SOFT:BG,13,selected?GREEN:0));t.setSelected(selected);t.setTextSize(16);flex(row,t,pick?0:10);
             }put(panel,row,space);
+            if(!edit&&Studio.nativeMesh(pack))put(panel,btn("外观制作 · 计算骨骼",WHITE,GREEN,this::nativeBones),8);
         }else{
             if(pack==null)put(panel,txt("导入后自动查找模型，匹配贴图路径。",13,MUTED,false),space);
             else{
-                flex(row,txt("模型  "+pack.models.size()+"     贴图  "+pack.images+"     关联  "+(pack.refs.size()-pack.missing)+"/"+pack.refs.size(),13,MUTED,false),0);
+                flex(row,txt(Studio.nativeMesh(pack)?nativeTextures():"模型  "+pack.models.size()+"     贴图  "+pack.images+"     关联  "+(pack.refs.size()-pack.missing)+"/"+pack.refs.size(),13,MUTED,false),0);
                 row.addView(txt("明细  ›",13,GREEN,true));row.setMinimumHeight(dp(44));if(!edit)click(row,this::details);put(panel,row,6);
             }
         }
@@ -163,10 +164,20 @@ public final class Main extends Activity {
     void note(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     void dialog(String title,String message){new AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("知道了",null).show();}
     void clear(){new AlertDialog.Builder(this).setTitle("清除当前缓存？").setMessage("清除当前素材副本和未导出的制作结果。原始文件与已导出文件不受影响。").setPositiveButton("清除",(d,i)->studio.clear()).setNegativeButton("保留",null).show();}
+    void nativeBones(){
+        new AlertDialog.Builder(this).setTitle("计算骨骼 · 原始模型，不含编辑，不回写")
+            .setSingleChoiceItems(new String[]{"当前模型 · "+pack.model,"全部模型 · "+pack.models.size()+" 个"},0,null)
+            .setNegativeButton("取消",null).setPositiveButton("导出骨骼与权重 ZIP",(d,i)->studio.tool(((AlertDialog)d).getListView().getCheckedItemPosition()==1?"nativeall":"nativebones")).show();
+    }
+    String nativeTextures(){return "当前 MESH · "+pack.nativeMatched+"/"+pack.nativeParts+" 个部件匹配贴图，共使用 "+pack.nativeTextures+" 张";}
     void details(){
         StringBuilder info=new StringBuilder(pack.model+"\n\n");
+        if(Studio.nativeMesh(pack)){
+            info.append(nativeTextures()).append("。\n");
+            if(pack.nativeMatched<pack.nativeParts)info.append("未匹配部件使用材质色。可将对应的 MESH、MDF2 和 TEX 保留原目录打包后再导入。\n");
+        }
         if(pack.missing>0)info.append("请补齐缺图或处理同名冲突，再重新导入。\n\n");
-        if(pack.refs.isEmpty())info.append("PMX 中没有外部贴图引用。\n");
+        if(pack.refs.isEmpty()&&!Studio.nativeMesh(pack))info.append("PMX 中没有外部贴图引用。\n");
         for(int pass=0;pass<2;pass++)for(int i=0;i<pack.refs.size();i++){
             String found=pack.linked.get(i);if((found==null)!=(pass==0))continue;
             if(info.length()>16000){info.append("\n仅显示部分路径");pass=2;break;}
@@ -191,7 +202,7 @@ public final class Main extends Activity {
     }
     void choose(Pack p){
         if(p.models.size()==1){dialog("当前模型",p.model);return;}
-        new AlertDialog.Builder(this).setTitle("选择一个 PMX 模型").setItems(p.models.toArray(new String[0]),(d,i)->readModel(p.file,p.models.get(i)))
+        new AlertDialog.Builder(this).setTitle(Studio.nativeMesh(p)?"选择游戏 MESH 模型":"选择一个 PMX 模型").setItems(p.models.toArray(new String[0]),(d,i)->readModel(p.file,p.models.get(i)))
             .setOnCancelListener(d->studio.discardUnselected(p)).setNegativeButton("取消",(d,i)->studio.discardUnselected(p)).show();
     }
     void readModel(File file,String name){
@@ -203,10 +214,14 @@ public final class Main extends Activity {
     }
     void use(Pack p){studio.select(p);}
     void ingest(Uri uri){
-        work("正在检查 ZIP / PMX…",()->{
+        work("正在检查 ZIP / PMX / MESH / PAK…",()->{
             File file=studio.importFile(uri);
             try{
-                Pack p=new Pack(file);if(p.models.size()>1)return ()->choose(p);
+                Pack p=new Pack(file);
+                if(Studio.nativeMesh(p)&&p.preferredNative!=null&&p.models.contains(p.preferredNative)){
+                    p.select(p.preferredNative);return ()->use(p);
+                }
+                if(p.models.size()>1)return ()->choose(p);
                 p.select(p.models.get(0));return ()->use(p);
             }catch(Exception e){studio.discard(file);throw e;}
         });
@@ -217,7 +232,7 @@ public final class Main extends Activity {
             File file=File.createTempFile("out",".zip",getCacheDir());
             try{
                 pack.recipe=studio.edits(pack);
-                if(new File(pack.file.getParentFile(),"origin.bin").isFile()){
+                if(Studio.nativeMesh(pack)){
                     app.zhapi.skin.Engine.edit(getApplicationContext(),pack.file,studio.platform(),pack.model,pack.recipe,"meshproject",file);
                 }else try(OutputStream out=new FileOutputStream(file)){pack.export(out,ns);}
             }

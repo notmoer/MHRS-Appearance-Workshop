@@ -26,7 +26,7 @@ final class Desk extends LinearLayout {
                 j.put("models",new org.json.JSONArray(data.models));j.put("images",new org.json.JSONArray(images));
                 j.put("refs",new org.json.JSONArray(data.refs));j.put("linked",new org.json.JSONArray(data.linked));
                 j.put("missing",data.missing);j.put("vertices",data.vertices);
-                j.put("edit",new org.json.JSONObject(host.studio.edits(data)));j.put("nativeMesh",new File(data.file.getParentFile(),"origin.bin").isFile());
+                j.put("edit",new org.json.JSONObject(host.studio.edits(data)));Studio.nativeInfo(j,data);
             }
             return j.toString();
         }catch(org.json.JSONException e){throw new IOException(e);}
@@ -53,9 +53,9 @@ final class Desk extends LinearLayout {
           case "clear":if(data!=null)host.clear();break;
           case "links":if(data!=null)host.details();break;
           case "layout":break;
-          case "help":host.dialog("外观工坊 · 7.0","骨骼编辑 → 原生编辑：查看带权顶点、调整绑定点和父级、用笔刷修改权重。先另存工程 ZIP 保留编辑记录。\n\n原生另存：PMX 保留原贴图引用；MESH 保持原骨数和调色板。独立新链只保存在工程，未生成游戏物理。\n\n外观制作：仍按 pl279 重新适配，与原格式另存不同。只给带权骨设置物理。");break;
+          case "help":host.dialog("外观工坊 · 7.0","骨骼编辑 → 原生编辑：查看带权顶点、调整绑定点和父级、用笔刷修改权重。先另存工程 ZIP 保留编辑记录。\n\n原生另存：PMX 保留原贴图引用；MESH 保持原骨数和调色板。独立新链只保存在工程，未生成游戏物理。\n\n外观制作：PMX 按 pl279 重新适配。游戏 MESH、PAK 或散件 ZIP 请用「计算骨骼」独立导出原始模型的骨骼与权重，不包含工作台编辑，不回写原件。");break;
           case "make":host.studio.start();break;
-          case "weights":case "lua":case "mesh":case "pmx":if(data!=null)host.studio.tool(id);break;
+          case "nativebones":case "nativeall":case "weights":case "lua":case "mesh":case "pmx":if(data!=null)host.studio.tool(id);break;
           default:if(id.matches("file-[0-3]"))host.studio.export(id.charAt(5)-'0');
           else if(id.startsWith("mode-")||id.startsWith("quality-"))host.studio.configure(id);
           else if(id.matches("layout-(012|021|102|120|201|210)-[01]-[01]-(base|dusk|milk)")){
@@ -169,7 +169,7 @@ final class Desk extends LinearLayout {
             final ZipFile z=new ZipFile(data.file);
             try{String name=data.model;
                 if(!path.equals("model")){
-                    Pack.require(name.matches("mesh_[0-9]{3,5}\\.pmx")&&new File(data.file.getParentFile(),"origin.bin").isFile(),"非游戏网格");
+                    Pack.require(name.matches("mesh_[0-9]{3,5}\\.pmx")&&Studio.nativeMesh(data),"非游戏网格");
                     name=path.equals("skin-meta")?"mesh-preview.json":"original/"+name.substring(0,name.length()-4)+".skin8"+(path.equals("skin-map")?".indices":"");
                 }
                 ZipEntry e=z.getEntry(name);Pack.require(e!=null&&e.getSize()<=96*Pack.MB,"预览文件过大或缺失");

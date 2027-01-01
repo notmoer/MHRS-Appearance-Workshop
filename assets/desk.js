@@ -75,15 +75,20 @@ function tree(){const p=$('tree'),old=p.scrollTop;clear(p);
  if(scope!==1){const folder=fold(p,'贴图文件',doc.images.length);doc.images.forEach((s,i)=>{if(matches(s))node(folder,leaf(s),'▧',img===i,'',()=>selectImage(i)).title=s})}
  act(p,'清除私有缓存','clear','msg');p.scrollTop=old;
 }
+function textureStatus(){
+ if(!doc.file)return '待导入';
+ if(doc.nativeMesh)return `贴图 ${doc.nativeTextures} 张 · ${doc.nativeMatched}/${doc.nativeParts} 部件`;
+ return !doc.refs.length?'无贴图引用':doc.missing?'缺图 '+doc.missing:'贴图已齐';
+}
 function header(){const pic=img>=0,file=pic?doc.images[img]:doc.file;
- say('total',doc.file?(doc.models.length+doc.images.length)+' 个文件':'0');say('name',file?leaf(file):'新建外观');say('source',file||'导入含模型和贴图的 ZIP');
- say('badge',!doc.file?'':pic?'贴图':doc.missing?'缺图 '+doc.missing:'贴图已齐');$('badge').classList.toggle('warn',!!doc.missing&&!pic);
+ say('total',doc.file?(doc.models.length+doc.images.length)+' 个文件':'0');say('name',file?leaf(file):'新建外观');say('source',!pic&&doc.nativeMesh?'游戏 MESH · '+textureStatus():file||'导入 PMX、MESH、PAK 或 ZIP');
+ say('badge',!doc.file?'':pic?'贴图':doc.nativeMesh?'游戏 MESH':textureStatus());$('badge').classList.toggle('warn',!pic&&(!!doc.missing||!!doc.nativeMesh&&doc.nativeMatched<doc.nativeParts));
  $('save').classList.toggle('disabled',!doc.file||!!doc.missing);$('save').title='导出当前模型工程包';
  const p=$('keys');clear(p);if(!doc.file)return;
- const fields=pic?[['类型',leaf(file).split('.').pop()],['模型引用',doc.linked.filter(v=>v===file).length]]:[['模型格式','PMX '+doc.version],['文件大小',doc.size+' B'],['目标槽位','pl279'],['贴图关联',(doc.refs.length-doc.missing)+' / '+doc.refs.length]];
+ const fields=pic?[['类型',leaf(file).split('.').pop()],['模型引用',doc.linked.filter(v=>v===file).length]]:doc.nativeMesh?[['模型格式','MESH'],['预览大小',doc.size+' B'],['带图部件',doc.nativeMatched+' / '+doc.nativeParts],['使用贴图',doc.nativeTextures+' 张']]:[['模型格式','PMX '+doc.version],['文件大小',doc.size+' B'],['目标槽位','pl279'],['贴图关联',(doc.refs.length-doc.missing)+' / '+doc.refs.length]];
  fields.forEach(([k,v])=>put(put(p,'div',k),'span',v));
 }
-function outline(){const p=$('sections'),old=p.scrollTop;clear(p);say('num',img>=0?'1 个模块':'6 个模块');say('chips',!doc.file?'待导入':doc.missing?'待补齐 · '+doc.missing:'已关联 · 无缺图');
+function outline(){const p=$('sections'),old=p.scrollTop;clear(p);say('num',img>=0?'1 个模块':'6 个模块');say('chips',textureStatus());
  const filter=$('group');filter.disabled=img>=0;
  if(img>=0){node(p,'贴图概览','▧',true,'',hide);return}
  const count=['',data?data.parts.length:'—',data?activeBones().length:'—',data?data.parts.length:'—',doc.refs?doc.refs.length:'—',doc.refs?(doc.refs.length-doc.missing)+'/'+doc.refs.length:'—'];
@@ -114,10 +119,11 @@ function detail(){const p=$('content');clear(p);$('detail').scrollTop=0;
  if(!doc.file)return;
  const file=pic?doc.images[img]:doc.file,parts=data?data.parts:[],bones=activeBones();
  let rows=[];const refs=()=>doc.refs.map((r,i)=>[r,'引用',doc.linked[i]||'未匹配',String(i)]);
- const byPart=part=>part.tex<0?'无贴图':doc.linked[part.tex]||'未匹配';
+ const kind=doc.nativeMesh?'MESH':'PMX';
+ const byPart=part=>part.tex<0?(doc.nativeMesh?'使用材质色':'无贴图'):doc.linked[part.tex]||'未匹配';
  const show=n=>()=>{module=n;$('group').selectedIndex=0;outline();detail();if(n===2)jumpBones()};
  if(pic){const indices=new Set();doc.linked.forEach((v,i)=>{if(v===file)indices.add(i)});
-  rows=tab===0?[['文件名','贴图',leaf(file)],['模型引用','计数',indices.size,'项']]:tab===1?parts.filter(v=>indices.has(v.tex)).map(v=>[v.name,'部件',doc.file,'']):[['文件路径','ZIP',file],['当前模型','PMX',doc.file]];
+  rows=tab===0?[['文件名','贴图',leaf(file)],['模型引用','计数',indices.size,'项']]:tab===1?parts.filter(v=>indices.has(v.tex)).map(v=>[v.name,'部件',doc.file,'']):[['文件路径','ZIP',file],['当前模型',kind,doc.file]];
   table(p,rows);const image=put(p,'img',null,'previewImg');image.alt='此格式不支持预览';image.src='image/'+img;return}
  switch(module){
  case 0:rows=tab===1?refs():[['顶点数量','整数',doc.vertices,'个'],['三角面数量','整数',data?data.tri.length/3:'—','面'],['网格部件','列表',data?parts.length:'—','项',show(1)],['骨骼节点','层级',data?bones.length:'—','根',show(2)]];break;
@@ -125,10 +131,11 @@ function detail(){const p=$('content');clear(p);$('detail').scrollTop=0;
  case 2:{const names=new Map(bones.map(v=>[v.id,v.name]));rows=bones.map(v=>[v.name,tab===1?'父骨':'坐标',tab===1?(names.get(v.parent)||'根节点'):Array.from(v.point,n=>n.toFixed(2)).join(', '),'#'+v.id]);break}
  case 4:case 5:rows=tab===1?parts.map(v=>[v.name,'材质',byPart(v)]):refs();if(module===5)rows.sort((a,b)=>Number(b[2]==='未匹配')-Number(a[2]==='未匹配'));break;
  }
- if(tab===2)rows=[['当前模块','目录',desc],['模块记录','数量',module===0?1:rows.length,'项'],['模型来源','PMX',file],['制作平台','工程',ns?'NS / NSW':'PC / STM'],['目标槽位','标识','pl279']];
+ if(tab===2)rows=[['当前模块','目录',desc],['模块记录','数量',module===0?1:rows.length,'项'],['模型来源',kind,file],['制作平台','工程',ns?'NS / NSW':'PC / STM'],['目标槽位','标识','pl279']];
  if(q&&module!==0)rows=rows.filter(a=>matches(a.join(' ')));
  if(data&&!pic&&tab===0&&module===3)Fx.panel(p,module,data);
  if(data&&!pic&&module===0&&tab===0){act(p,doc.nativeMesh?'另存原生 MESH':'另存原生 PMX',doc.nativeMesh?'mesh':'pmx','soft');put(p,'div',doc.nativeMesh?'LOD0 · 原生八槽权重与绑定骨架。未编辑的权重不变。':'保留原贴图路径。请将另存文件放在原模型同一目录。','msg')}
+ if(doc.nativeMesh&&[0,4,5].includes(module)&&tab!==2)put(p,'div',`当前 MESH：${doc.nativeMatched}/${doc.nativeParts} 个部件匹配贴图，共使用 ${doc.nativeTextures} 张。`+(doc.nativeMatched<doc.nativeParts?'未匹配部件使用材质色。':''),'msg');
  if(!editingBones)table(p,rows);if(module===5)act(p,'查看全部关联明细','links','soft');
  if(data&&data.boneError&&module===2)put(p,'div','无法读取骨架数据','msg');
  if(innerHeight<540&&module===0&&tab===0&&banner)$('detail').scrollTop=$('viewer').offsetTop-$('detail').offsetTop-2;

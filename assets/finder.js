@@ -6,7 +6,7 @@ const catalog=[];
 function add(title,path,selector,alias='',route={}){
  const item={title,path,selector,alias,...route};catalog.push(item);return item;
 }
-const open=add('导入素材','工作台','#object a[href="action/open"]','导入模型 打开文件 ZIP PMX MESH PAK 贴图');
+const open=add('导入素材','工作台','#object a[href="action/open"]','导入模型 打开文件 ZIP PMX MESH PAK 散件 贴图');
 add('编辑排版','工作台','#editLayout','设置 布局 主题 配色 颜色');
 add('工作台','分页','#pages button:first-child','主页');
 add('外观制作','分页','#pages button:nth-child(2)','转换 生成',{page:1});
@@ -48,6 +48,8 @@ effects.selector='#boneTools select[aria-label="骨骼效果"]';
 for(const label of '显示此层 材质改绑 调色与透明度 叠加色 亮度 饱和度 对比度 不透明度 自发光 卡通与描边 卡通色阶 色阶数 描边 电镀与反射 启用电镀 金属度 粗糙度 清漆 重置此层 全层电镀 同步全层效果'.split(' '))add(label,'材质处理',null,'材质编辑',{module:3,label,section:'.layerFx',need:['材质改绑','全层电镀','同步全层效果'].includes(label)?'layers':'model'});
 for(const [title,key,alias] of [['Switch · NS','ns','NSW 平台'],['PC · STM','pc','平台'],['工作台物理','mode-1','动态 制作方式'],['静态','mode-3','关闭物理 制作方式'],['高清','quality-0','画质 质量'],['均衡','quality-1','画质 质量'],['快速','quality-2','画质 质量']])add(title,'外观制作',`#setup a[href="action/${key}"]`,alias,{page:1});
 const mode=add('制作方式','外观制作','#modes a','动态 静态',{page:1});
+add('计算骨骼','外观制作','#nativeCalc','游戏 MESH PAK 散件 导出骨骼 骨架 权重 ZIP',{page:1,need:'nativeCalc'});
+add('计算范围','外观制作 › 计算骨骼','#nativeScope','当前模型 全部模型 批量',{page:1,need:'nativeCalc'});
 const make=add('开始制作','外观制作','#jobActions a[href="action/make"]','重新制作 转换 生成',{page:1,need:'make'});
 for(const [i,title] of ['PAK','散件 ZIP','完整合集','报告'].entries())add('导出 '+title,'结果导出',`#jobActions a[href="action/file-${i}"]`,'成品 文件 下载',{page:2,need:'artifact',index:i});
 add('制作结果预览','结果导出','#pictureLabel','图片 渲染',{page:2,need:'preview'});
@@ -58,6 +60,7 @@ for(const title of ['弯腰','下蹲','翻滚'])add('动作对比 · '+title,'�
 function resolve(item,d,s){
  const need=item.need,fail=(reason,target=open)=>({target,reason});
  if(need==='resume'&&(!d.resume||d.file))return fail('需在空工作台有可恢复的工程');
+ if(need==='nativeCalc'&&!(s.ready&&s.nativeMesh))return fail('请先导入游戏 MESH、PAK 或散件 ZIP，PMX 不适用');
  if(need==='images'&&!d.images)return fail('需导入含贴图的工程');
  if(need==='project'&&d.missing)return fail('请先检查未匹配贴图',mod[5]);
  if(['file','project','model','bones','layers','pmxBones','PMX','MESH'].includes(need)){
