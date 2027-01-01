@@ -2,6 +2,8 @@
 
 本包材质制作部分来自于jostar0326/-
 
+**开发者：** [notmoer](https://github.com/notmoer)、[jostar0326](https://github.com/jostar0326)
+
 **外观工坊 · 融合版** 是面向《怪物猎人崛起：曙光》的离线 Android 外观编辑工具。支持在手机上预览模型、调整材质与蒙皮，并分别制作 PC / STM 和 Switch / NSW 外观包。目标槽位为女性公会十字 `pl279`。
 
 [下载 APK / Releases](https://github.com/notmoer/MHRS-Appearance-Workshop/releases) · [首发版本](https://github.com/notmoer/MHRS-Appearance-Workshop/releases/tag/v1.0.0-rc1) 
