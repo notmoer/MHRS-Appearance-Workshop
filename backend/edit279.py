@@ -125,7 +125,10 @@ def process(home,lib,source,platform,name,edit,kind,dest):
             return str(meshio279.convert(source,dest))+' 个网格模型'
         changes=json.loads(edit);bones=changes.get('bones',{});materials=changes.get('materials',{})
         with zipfile.ZipFile(source) as z:
-            f=z.getinfo(name)
+            try:
+                f=z.getinfo(name)
+            except KeyError:
+                raise ValueError('ZIP 中找不到已选模型。请重新导入原 ZIP；如文件名乱码，请用 UTF-8 文件名重新打包。') from None
             if not 0<f.file_size<=192*1024**2:raise ValueError('PMX 大小超过编辑上限')
             raw=z.read(f)
             if kind=='protected':

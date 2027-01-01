@@ -86,9 +86,13 @@ final class Studio {
         if(!id.matches("[a-f0-9]{32}")){a.render();return;}
         File file=new File(new File(root,id),"source.zip");
         a.work("恢复上次素材…",()->{
-            Pack p=new Pack(file);p.select(prefs.getString("model",""));
+            String selected=prefs.getString("model","");
+            File cache=prepareZip(file);
+            Pack p=new Pack(cache);
+            Pack.require(p.models.contains(selected),"上次工程的模型路径已改变。请重新导入原 ZIP 并选择模型，旧编辑记录未套用。");
+            p.select(selected);
             return ()->{
-                a.pack=p;current=file;recipe=prefs.getString("recipe","");lastModel=prefs.getString("lastModel","");
+                a.pack=p;current=cache;recipe=prefs.getString("recipe","");lastModel=prefs.getString("lastModel","");
                 try{result=new JSONObject(prefs.getString("result",""));}catch(JSONException ignored){}
             };
         });
@@ -116,6 +120,16 @@ final class Studio {
     void clear(){
         File old=current;a.pack=null;current=null;result=null;lastModel=recipe="";a.done=false;remember();a.render();a.worker.execute(()->discard(old));
     }
+    // Work only on the app-private copy, never the URI chosen by the user.
+    private File prepareZip(File file)throws Exception{
+        File temp=new File(file.getParentFile(),"utf8-"+UUID.randomUUID()+".zip");
+        try{
+            if(Engine.prepareZip(a.getApplicationContext(),file,temp)){
+                Files.move(temp.toPath(),file.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            }
+            return file;
+        }finally{Files.deleteIfExists(temp.toPath());}
+    }
     File importFile(Uri uri)throws Exception{
         File dir=new File(root,UUID.randomUUID().toString().replace("-",""));
         Pack.require(dir.mkdirs(),"无法创建素材目录");File file=new File(dir,"source.zip");
@@ -134,6 +148,7 @@ final class Studio {
             if(!pmx){
                 boolean nativeMesh=false;String nativeEdits=null;
                 try(DataInputStream check=new DataInputStream(new FileInputStream(file))){int header=check.readInt();nativeMesh=header==0x4d455348||header==0x4b504b41;}
+                if(!nativeMesh)prepareZip(file);
                 if(!nativeMesh)try(ZipFile zip=new ZipFile(file)){
                     ZipEntry project=zip.getEntry("atelier7/atelier-edits.json"),mesh=zip.getEntry("atelier7/source.mesh");
                     if(project!=null&&mesh!=null){

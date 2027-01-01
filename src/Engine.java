@@ -42,6 +42,12 @@ public final class Engine {
         if(!temp.renameTo(dest))throw new IOException("无法就绪，请检查剩余空间");
         return home;
     }
+    /** Both Java and Python must read the same canonical UTF-8 directory. */
+    public static synchronized boolean prepareZip(Context c,File input,File output) {
+        if(!Python.isStarted())Python.start(new AndroidPlatform(c));
+        return Python.getInstance().getModule("zipnames").callAttr("normalize_archive",
+            input.getAbsolutePath(),output.getAbsolutePath()).toBoolean();
+    }
     public static synchronized String edit(Context c,File input,String platform,String selection,String edits,String kind,File output) throws Exception {
         File home=extract(c);
         if(!Python.isStarted())Python.start(new AndroidPlatform(c));
