@@ -93,6 +93,7 @@ def select(inp,work,selection,palette,overrides,dense=False):
 def adapt(data,ref,cfg,out,overrides,report):
     import rig
     audit={}
+    if 'control_repair' in report:audit['control_repair']=report['control_repair']
     try:pos,norm,j,w,rg=rig.convert(data,ref,cfg['fit'],overrides,audit)
     finally:dump(out/'bone_map.json',audit)
     must('template_binding' in rg,'缺少 pl279 模板权重；禁止回退源人体蒙皮')
@@ -220,8 +221,12 @@ def main():
             doc.update(input_sha256=digest,inventory=repair.inventory(data));repair.write(out,doc)
             import density51
             mobile.stage('DECIMATE');report['stage']='DECIMATE'
+            import control279
+            control=control279.prepare(data,ref,cfg,overrides,rig)
+            if control:report['control_repair']=control
             if reduction!='never' and (reduction=='always' or len(data['weights'])>a.vertex_budget or len(data['faces'])//3>a.triangle_budget):
                 audit={}
+                if control:audit['control_repair']=control
                 try:targets=rig._map(data['bones'],ref.skin_bone_names,overrides,audit)[0]
                 except ValueError:
                     dump(out/'bone_map.json',audit);raise

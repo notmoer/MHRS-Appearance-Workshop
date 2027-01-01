@@ -145,6 +145,10 @@ def run(home,lib,source,platform,mode,quality,selection,effects,listener):
         pr=out/'pipeline_report.json'
         if not pr.is_file():raise ValueError('未生成制作报告，请检查模型和制作选项')
         a=json.loads(pr.read_bytes());leg=a.get('leg_review') or {}
+        control=a.get('control_repair') or {}
+        if control.get('blocked'):
+            first=control['rejected'][0]
+            risks.append(f"操作中心：{control['blocked']} 个顶点无法安全修复。顶点 {first['vertex']}：{first['reason']}。请在「权重修复」核对。")
         bound=a.get('workbench_physics') or {}
         if bound.get('chain_settings'):risks.append('已独立写入自定义重力／阻尼。离线检查不能模拟游戏物理，请先单独试穿。')
         for item in bound.get('unavailable',[])[:10]:
@@ -189,6 +193,8 @@ def run(home,lib,source,platform,mode,quality,selection,effects,listener):
             if not item.is_file() or item.stat().st_size<=0:raise ValueError('缺少交付文件')
             return str(item)
         text=('Switch / NSW' if platform=='switch' else 'PC / STM')+'  ·  '+format(ver['triangles'],',')+f' 面\n{11-len(failed)}/11 姿态通过 · 未实机验证'
+        if control.get('repaired'):
+            text+=f"\n操作中心 · 已按原有骨骼比例修复 {control['repaired']} 个顶点（未改原模型）"
         if risk:
             labels={'turn':'转身','bend':'弯腰','squat':'下蹲','run':'奔跑','roll':'翻滚','slash':'挥砍','draw':'拔刀','sheathe':'收刀'}
             text+='\n未通过：'+'、'.join(labels.get(k,k) for k in failed)
@@ -204,7 +210,7 @@ def run(home,lib,source,platform,mode,quality,selection,effects,listener):
         else:risks.append('本次动作对照图未生成，可查看姿态指标。')
         if region2 and fx:text+=f"\n区域笔刷 · {bound.get('region_used',0)} 个带权顶点应用局部强度"
         with zipfile.ZipFile(out/'Reports.zip','x',zipfile.ZIP_DEFLATED) as z:
-            for p in [pr,vr,out/'repair_report.json',out/'diagnosis.json',out/'preview.png',out/'motion.json',*images]:
+            for p in [pr,vr,out/'repair_report.json',out/'diagnosis.json',out/'bone_map.json',out/'preview.png',out/'motion.json',*images]:
                 if p.is_file():z.write(p,p.name)
         return json.dumps(dict(status='risk' if risk else 'ok',message=text,risks=risks,motion=motion,
                                physicsHits=bound.get('sources') if fx else None,

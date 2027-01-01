@@ -4,6 +4,11 @@
 
 [下载 APK / Releases](https://github.com/notmoer/MHRS-Appearance-Workshop/releases) · [首发版本](https://github.com/notmoer/MHRS-Appearance-Workshop/releases/tag/v1.0.0-rc1) · [GPL-3.0-only](LICENSE)
 
+> **[v1.0.0-rc3](https://github.com/notmoer/MHRS-Appearance-Workshop/releases/tag/v1.0.0-rc3) 是未签名测试构建，不能直接安装。** 如需现成的签名包，请选 rc1（不含以下修复）。
+
+- rc2：导入时统一私有 ZIP 副本中的模型和贴图路径，兼容未标记的 UTF-8、GB18030 和 CP932；原包保持不变。检测到旧缓存路径不一致时，请重新导入原包。
+- rc3：制作时检查「操作中心」残留权重。仅当该控制骨唯一、权重占比低于 50% 且其余权重均有可靠人体锚点时，才按原比例分配。报告中的 `control_repair` 给出调整及拦截明细。未改变原始 PMX 或放宽制作校验。
+
 ## 使用
 
 1. 在 Android 8.0+ 的 ARM64 设备上下载并安装 Release 中的 APK。使用支持 WebGL 的 Android System WebView，建议横屏操作。
@@ -30,6 +35,8 @@ node tests/selection.js
 node tests/repair6.js
 node tests/finder7.js
 python3 -B tests/test_pack.py
+python3 -B tests/test_zipnames.py
+python3 -B tests/test_control279.py
 bash build.sh
 ```
 
