@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'self' 'unsafe-inline';object-src 'none';base-uri 'none'">
+<title>外观工坊 · 3D</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#10242c;color:#e3f4ed;font:14px system-ui,sans-serif;user-select:none;overflow:hidden;display:flex;height:100vh;flex-direction:column}main{flex:1;position:relative;min-height:0;background:radial-gradient(ellipse at 50% 40%,#36515a,#10242c 85%)}canvas{display:block;touch-action:none;width:100%;height:100%}#stats,#state,#hint{position:absolute;pointer-events:none;font-size:12px;left:14px;right:12px;line-height:1.6;text-shadow:0 1px 3px #10242c}#stats{top:12px;color:#bbdad3}#state{top:34px;color:#ffda91;right:65px}#hint{bottom:12px;text-align:center;color:#b6cdc9}aside{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;gap:7px}button{font:inherit;border:0;background:#26474ccc;color:inherit;min-height:43px;border-radius:12px;padding:0 8px}button.active,button:active{color:#123637;background:#99dfc7;font-weight:600}button:disabled{opacity:.4}aside button{width:43px;font-size:18px}aside button:last-child{font-size:13px}footer{display:flex;gap:5px;padding:10px;background:#102c32}footer button{flex:1;white-space:nowrap;font-size:13px;padding:0 3px}#panel{position:absolute;bottom:0;left:8px;right:8px;background:#14363afa;max-height:64%;overflow:auto;border-radius:16px 16px 0 0;padding:0 12px 8px;box-shadow:0 -8px 40px #0003}#panel header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#14363a;padding:8px 0}label{display:flex;align-items:center;gap:10px;min-height:46px;word-break:break-all;border-top:1px solid #34535b}input{accent-color:#91dec3;width:18px;height:18px;flex-shrink:0}#error{position:absolute;inset:25% 10% auto;text-align:center;line-height:1.7;color:#ffdda2;white-space:pre-line}@media(max-height:410px){#hint{display:none}aside{display:flex;top:auto;bottom:8px;transform:none}footer{padding:5px}}
+</style><link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="finder.css"></head><body>
+<div id="bench">
+ <div id="top"><button id="navOpen">资源</button><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#5edbbe" stroke-width="1.5" stroke-linejoin="round"><path d="M1 12L6 7L11 11L8 2L17 10L23 7L18 15L13 18L20 21L9 18L6 10Z M6 7V10L18 15L11 11L9 18M17 10L14 12"/></svg><strong>外观工坊</strong><small>工作台</small>
+ <div id="pages" role="tablist" aria-label="工坊分页"><button role="tab" aria-selected="true">工作台</button><button role="tab" aria-selected="false">外观制作</button><button role="tab" aria-selected="false">结果导出</button></div>
+ <div id="query"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input id="search" type="search" role="combobox" placeholder="搜索功能" aria-label="搜索功能" aria-autocomplete="list" aria-controls="found" aria-expanded="false" autocomplete="off" enterkeyhint="search"><kbd>Ctrl K</kbd></div>
+ <button id="editLayout">编辑排版</button><a href="action/help">帮助</a></div>
+ <div id="found" role="listbox" aria-label="功能入口" hidden></div><div id="findNote" role="status" hidden></div>
+ <div id="layoutEditor" hidden><section role="dialog" aria-label="横屏排版"><div class="editline"><strong>横屏排版</strong><button id="defaults">恢复默认</button></div>
+ <div id="palettes" role="group" aria-label="界面配色">
+ <button data-choice="base"><i></i><span>默认配色</span></button><button data-choice="dusk"><i></i><span>暮蓝 × 杏橙</span></button><button data-choice="milk"><i></i><span>杏奶 × 松石青</span></button>
+ </div><div id="sorter"></div><div class="editline"><label><input type="checkbox" id="density">紧凑间距</label><label><input type="checkbox" id="first3d">优先查看模型</label></div><div class="editline"><button id="cancelLayout">取消</button><a class="primary" id="saveLayout" href="action/layout-012-0-1-base">保存排版</a></div></section></div>
+ <nav id="nav"><div class="filter"><strong>工程资源 <small id="total"></small></strong><select id="scope"><option>全部资源</option><option>模型文件</option><option>贴图文件</option></select></div>
+ <div class="scroll" id="tree"></div><details id="summary"><summary>对象摘要</summary><div id="keys"></div></details></nav>
+ <header id="object"><div id="cube">◇</div><div id="identity"><strong id="name">新建外观</strong><small id="source">导入含模型和贴图的 ZIP</small></div><span id="badge"></span>
+ <div id="platform"><a href="action/ns" id="ns">NS</a><a href="action/pc" id="pc">PC</a></div><a class="soft" href="action/open">↓ 导入素材</a><a class="primary" href="action/export" id="save">↑ 工程 ZIP</a></header>
+ <section id="studio" hidden>
+  <section id="rail"><div id="railTop"><small>MHRS　/　PL279</small><strong id="phase">外观制作</strong></div><div id="jobInfo"></div><div id="jobActions"></div></section>
+  <div id="paper">
+   <section id="setup">
+    <div class="setting"><div class="legend">目标平台</div><div class="choices" id="formats"><a href="action/ns">Switch · NS</a><a href="action/pc">PC · STM</a></div></div>
+    <div class="setting"><div class="legend">制作方式</div><div class="choices" id="modes"><a href="action/mode-1">工作台物理</a><a href="action/mode-3">静态</a></div></div>
+    <p id="hintMode"></p><div id="fxCount" class="mint"></div>
+    <div class="setting"><div class="legend">贴图画质</div><div class="choices" id="qualities"><a href="action/quality-0">高清</a><a href="action/quality-1">均衡</a><a href="action/quality-2">快速</a></div></div>
+    <p id="hintQuality"></p><p id="issue" class="amber"></p>
+   </section>
+   <section id="delivery" hidden>
+    <div id="reportBody" aria-live="polite"></div>
+    <section id="motionCard" hidden></section>
+    <div id="resultPreview" hidden><div id="pictureLabel"></div><img id="rendered" alt="模型预览" hidden></div>
+   </section>
+  </div>
+ </section>
+ <section id="outline"><div class="filter"><strong>模型目录<small id="num"></small></strong><select id="group"></select><div id="chips"></div></div><div class="scroll" id="sections"></div></section>
+ <div id="widthGrip" role="separator" tabindex="0" aria-label="左右拖动调整模型目录宽度" aria-controls="outline" aria-orientation="vertical" aria-valuemin="12" aria-valuemax="22" aria-valuenow="14"><span></span></div>
+ <div id="tabs"><button id="dirOpen">目录</button><button class="on">属性</button><button>关联</button><button>信息</button><small id="crumb"></small></div>
+ <div id="shade" hidden></div><div id="wait" hidden></div>
+ <article id="detail"><div id="content"></div><section id="viewer" hidden><div id="caption"><b>3D 预览</b><small id="visible"></small><button id="fullSearch">搜索功能</button><button id="expand">⛶ 全屏</button></div>
+
+<div id="startHere" hidden>
+ <strong>导入模型，开始 3D 预览</strong>
+ <div class="entryActions"><a class="primary" href="action/open">↓ 导入模型</a><a class="soft" id="resume" href="action/resume" hidden>继续上次工程</a></div>
+ <dl><dt>ZIP</dt><dd>推荐将 PMX 和贴图一起压缩，保留相对目录。多个模型可在导入后选择。</dd>
+ <dt>PMX</dt><dd>单独导入可查看网格和骨骼；缺少外部贴图时使用材质色。</dd>
+ <dt>MESH / PAK</dt><dd>支持 Rise 网格和部分未加密资源包，按材质分色预览。</dd></dl>
+</div>
+<section id="boneDock" hidden aria-label="骨骼编辑"><div id="boneTools"></div></section>
+<main><canvas id="screen"></canvas><div id="stats">读取模型中…</div><div id="state"></div><div id="hint">单指旋转 · 双指缩放与平移</div>
+<aside><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button><button id="reset">复位</button></aside>
+<div id="error"></div><section hidden id="panel"><header>部件显隐<button id="all">显示全部</button><button id="close">收起</button></header><div id="list"></div></section></main>
+<footer><button id="model" class="active">模型</button><button id="skeleton">骨骼</button><button id="only">只看骨骼</button><button id="wire">线框</button><button id="parts">部件</button><button id="boneMenu" aria-controls="boneDock" aria-expanded="false" disabled>骨骼编辑</button></footer>
+</section></article></div><script src="three.js"></script><script src="pmx.js"></script><script src="material.js"></script><script src="skin7.js"></script><script src="brush7.js"></script><script src="chain7.js"></script><script src="region2.js"></script><script src="bones.js"></script><script src="fx.js"></script><script src="stage.js"></script><script src="desk.js"></script><script src="compare2.js"></script><script src="studio.js"></script><script src="finder.js"></script></body></html>

@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.zhapi.fusion" android:versionCode="7000700" android:versionName="7.0.0-rc.7">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+ <application android:allowBackup="false" android:extractNativeLibs="true" android:largeHeap="true" android:label="外观工坊·融合版" android:icon="@drawable/mark" android:theme="@style/Studio" android:supportsRtl="true" android:usesCleartextTraffic="false">
+  <activity android:name="studio.zhapi.atelier.Main" android:launchMode="singleTask" android:exported="true" android:screenOrientation="sensorLandscape" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+ </application>
+</manifest>

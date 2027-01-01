@@ -1,0 +1,17 @@
+build.*/
+lab/
+dist/
+__pycache__/
+*.pyc
+*.apk
+*.idsig
+*.p12
+*.jks
+*.keystore
+*.pw
+*.pem
+*.key
+.env*
+local.properties
+*.pmx
+*.pak

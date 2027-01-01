@@ -1,0 +1,44 @@
+# MHRS Appearance Workshop
+
+**外观工坊 · 融合版** 是面向《怪物猎人崛起：曙光》的离线 Android 外观编辑工具。支持在手机上预览模型、调整材质与蒙皮，并分别制作 PC / STM 和 Switch / NSW 外观包。目标槽位为女性公会十字 `pl279`。
+
+[下载 APK / Releases](https://github.com/notmoer/MHRS-Appearance-Workshop/releases) · [首发版本](https://github.com/notmoer/MHRS-Appearance-Workshop/releases/tag/v1.0.0-rc1) · [GPL-3.0-only](LICENSE)
+
+## 使用
+
+1. 在 Android 8.0+ 的 ARM64 设备上下载并安装 Release 中的 APK。使用支持 WebGL 的 Android System WebView，建议横屏操作。
+2. 导入模型及贴图工程，在工作台查看模型、网格、材质和骨架。编辑前请备份原文件。
+3. 用顶部搜索跳转到姿势对齐、区域笔刷、物理骨查询、选区权重修复等入口。右上角「编辑排版」可切换三套配色。
+4. 选择目标平台、物理方式和质量，查看制作报告后再导出。离线检查不等于游戏内验证。本工具不会帮你安装模组。
+
+## 版本约定
+
+首发 `v1.0.0-rc1` 对应已有签名构建 `studio.zhapi.fusion`，Android 内部版本 `7.0.0-rc.7` / `7000700`。发布时仅调整下载文件名，不改变安装包字节。已安装该版的用户无需重复安装。
+
+GitHub 标签从 `v1.0.0-rc1` 到 `v1.0.0-rc9`，第十版为 `v2.0.0`，不使用 `rc10`。后续 Android `versionCode` 需持续递增。
+
+## 从源码构建
+
+仓库包含 Java、WebView 前端、Python 后端、原生近邻搜索源码和离线运行依赖。无需旧版 APK。当前构建脚本已按 Linux ARM64 环境编排。
+
+- JDK 17、Node.js 22+、Python 3.12、Bash、GNU coreutils、AArch64 GCC。
+- 通过环境变量 `ANDROID_SDK_ROOT` 提供 Android SDK，安装 platforms 33 / 35 及 build-tools 35.0.0；确保 `aapt2`、`zipalign` 位于 PATH。其他 CPU 架构构建时将 `CC` 设为 AArch64 交叉编译器。
+
+```bash
+mkdir -p lab
+node tests/selection.js
+node tests/repair6.js
+node tests/finder7.js
+python3 -B tests/test_pack.py
+bash build.sh
+```
+
+构建输出为独立 `build.*/aligned.apk`，未签名。自行安装需使用自己的 Android 签名；不同证书无法覆盖官方发布包。不要把签名材料提交到仓库。`deps/SHA256SUMS` 用于校验构建依赖，不是 APK 校验清单。
+
+## 许可
+
+本项目代码使用 **GNU GPL v3.0 only**，不提供担保。独立社区工具，与 Capcom 无隶属或背书关系。第三方依赖及游戏素材保留各自权利，详见 [第三方说明](THIRD_PARTY_NOTICES.md)。
+
+---
+
+An offline Android workbench for MH Rise: Sunbreak appearance mods, targeting the female Guild Cross slot (`pl279`). Download the signed ARM64 APK from Releases. The first public tag `v1.0.0-rc1` maps to the existing Android build `7.0.0-rc.7`. Build from this tag with `bash build.sh` for an unsigned APK. No in-game validation is implied.

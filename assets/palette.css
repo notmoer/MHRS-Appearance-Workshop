@@ -1,0 +1,207 @@
+/* The original desk palette stays on :root. Expose the same API in all three modes. */
+body {
+  --surface: var(--panel);
+  --accent: var(--mint);
+  --ink: #102c26;
+  --tint: var(--sel);
+}
+body[data-palette="dusk"] {
+  color-scheme: dark;
+  --base: #202F43;
+  --nav: #24354B;
+  --surface: #2A3C54;
+  --fg: #FFF6EF;
+  --muted: #C4D1E1;
+  --line: #50637C;
+  --accent: #F5B487;
+  --ink: #302538;
+  --tint: #493D43;
+  --key: #334860;
+  --grip: #91A7C1;
+  --warn: #FFD18C;
+  --danger: #FFB7B2;
+  --alert: #4A303F;
+  --stage: #19273B;
+  --veil: #101C30D4;
+}
+body[data-palette="milk"] {
+  color-scheme: light;
+  --base: #F9EBDD;
+  --nav: #F6E5D5;
+  --surface: #FFFBF3;
+  --fg: #263C3C;
+  --muted: #52625F;
+  --line: #D2C2B2;
+  --accent: #226864;
+  --ink: #FFFBF3;
+  --tint: #D6ECE4;
+  --key: #F4E7D9;
+  --grip: #82756A;
+  --warn: #86430E;
+  --danger: #932F35;
+  --alert: #FFE7DF;
+  --stage: #263F42;
+  --veil: #2D343691;
+}
+body:is([data-palette=dusk],[data-palette=milk]) {
+  --panel: var(--surface);
+  --mint: var(--accent);
+  --sel: var(--tint);
+  background: var(--base);
+  color: var(--fg);
+}
+
+/* Keep the whole editor reachable even on short landscape displays. */
+#layoutEditor { grid-template-rows: minmax(0,1fr); }
+#layoutEditor section {
+  max-height: calc(100vh - 12px);
+  max-height: calc(100dvh - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-inline: clamp(9px,3vw,18px);
+}
+#palettes {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+#palettes button[data-choice] {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 3px;
+  background: var(--base);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  white-space: normal;
+  line-height: 1.25;
+  font-size: .94em;
+}
+#palettes [data-choice] span { flex: none; overflow-wrap: anywhere; }
+#palettes [data-choice] i {
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+  background: linear-gradient(135deg,#10141a 50%,#5edbbe 50%);
+}
+#palettes [data-choice=dusk] i { background: linear-gradient(135deg,#202F43 50%,#F5B487 50%); }
+#palettes [data-choice=milk] i { background: linear-gradient(135deg,#F9EBDD 50%,#226864 50%); }
+#palettes button[data-choice][aria-pressed=true] {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-weight: 650;
+}
+#palettes button:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+@media (max-height: 410px) {
+  #layoutEditor section { padding-block: 4px; }
+  #layoutEditor .editline { padding-block: 2px; }
+  #palettes { margin-block: 4px; }
+  #palettes button[data-choice] { padding-block: 5px; }
+}
+
+/* Replace literal colours in desk.css and studio.css, not the original theme. */
+body:is([data-palette=dusk],[data-palette=milk]) #top > svg { stroke: var(--accent); }
+body:is([data-palette=dusk],[data-palette=milk]) input { accent-color: var(--accent); }
+body:is([data-palette=dusk],[data-palette=milk]) input::placeholder { color: var(--muted); opacity: 1; }
+body:is([data-palette=dusk],[data-palette=milk]) label { border-color: var(--line); }
+body:is([data-palette=dusk],[data-palette=milk]) :is(.scroll,#detail,#rail,#paper,#boneDock,#layoutEditor section) {
+  scrollbar-color: var(--grip) transparent;
+}
+:where(body[data-palette=dusk],body[data-palette=milk]) :is(button,a,summary):active {
+  background: var(--tint);
+  color: var(--accent);
+}
+body:is([data-palette=dusk],[data-palette=milk]) :is(.soft,.atelier-edit > select,details[open] > summary,.previewImg),
+body:is([data-palette=dusk],[data-palette=milk]) :is(#expand,#sorter button,#viewer aside button,#viewer footer button,#panel button) {
+  background: var(--key);
+  border-color: var(--line);
+}
+body:is([data-palette=dusk],[data-palette=milk]) .primary {
+  background: var(--accent);
+  color: var(--ink);
+}
+body:is([data-palette=dusk],[data-palette=milk]) :is(#save.disabled,#jobActions.exports button:disabled,#viewer footer button:disabled) {
+  background: var(--key);
+  border-color: var(--line);
+  color: var(--muted);
+  opacity: 1;
+}
+body:is([data-palette=dusk],[data-palette=milk]) #jobActions small { opacity: 1; }
+body:is([data-palette=dusk],[data-palette=milk]) #pages button[aria-selected=true] {
+  background: linear-gradient(transparent,var(--tint));
+}
+body:is([data-palette=dusk],[data-palette=milk]) .choices .on { box-shadow: inset 0 0 0 1px var(--accent); }
+body:is([data-palette=dusk],[data-palette=milk]) #startHere {
+  background: radial-gradient(ellipse at top left,var(--tint),var(--surface) 76%);
+}
+body:is([data-palette=dusk],[data-palette=milk]) #startHere strong { color: var(--fg); }
+body:is([data-palette=dusk],[data-palette=milk]) #widthGrip::before {
+  background: var(--grip);
+  box-shadow: 0 0 0 2px var(--base);
+}
+body:is([data-palette=dusk],[data-palette=milk]) #widthGrip:is(.dragging,:focus-visible)::before { background: var(--accent); }
+body:is([data-palette=dusk],[data-palette=milk]) :is(#shade,#layoutEditor,#rendered.enlarged) { background: var(--veil); }
+body:is([data-palette=dusk],[data-palette=milk]) #layoutEditor section { border-color: var(--line); }
+body:is([data-palette=dusk],[data-palette=milk]) #wait { background: var(--base); color: var(--accent); }
+@media (orientation: portrait) {
+  body:is([data-palette=dusk],[data-palette=milk])::after { background: var(--tint); }
+}
+body[data-palette=milk] .field:nth-child(4n+2) > span::before { background: #49739B; }
+body[data-palette=milk] .field:nth-child(4n+3) > span::before { background: #836397; }
+body[data-palette=milk] .field:nth-child(4n) > span::before { background: #AA632B; }
+
+/* A dark canvas keeps the renderer's mint bones and gold joints visible in light mode. */
+body:is([data-palette=dusk],[data-palette=milk]) #viewer main { background: var(--stage); }
+body:is([data-palette=dusk],[data-palette=milk]) #viewer :is(#stats,#state,#error):not(:empty) {
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding-inline: 4px;
+  border-radius: 4px;
+  background: var(--stage);
+  text-shadow: none;
+}
+body:is([data-palette=dusk],[data-palette=milk]) #viewer #error { max-width: 80%; margin: auto; }
+body:is([data-palette=dusk],[data-palette=milk]) :is(#panel,#panel header) { background: var(--surface); }
+body:is([data-palette=dusk],[data-palette=milk]) #viewer button.active,
+body:is([data-palette=dusk],[data-palette=milk]) #boneDock .bone-ui > .bone-row:first-child button.bone-on {
+  background: var(--tint);
+  color: var(--accent);
+}
+body:is([data-palette=dusk],[data-palette=milk]) #boneDock .bone-ui > .bone-row:first-child button:not(.bone-on) {
+  background: var(--key);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:is([data-palette=dusk],[data-palette=milk]) #viewer.full #boneMenu.pulse { animation-name: paletteBeacon; }
+}
+@keyframes paletteBeacon {
+  from { box-shadow: inset 0 0 0 2px var(--accent), 0 0 7px var(--accent); }
+  to { box-shadow: inset 0 0 0 1px var(--accent); }
+}
+
+/* Also cover dynamically inserted brush, physics and confirmation controls. */
+body:is([data-palette=dusk],[data-palette=milk]) .b7 { color: var(--fg); background: var(--surface); }
+body:is([data-palette=dusk],[data-palette=milk]) .b7 .b7row button { background: var(--key); }
+body:is([data-palette=dusk],[data-palette=milk]) .b7 button[aria-pressed=true] {
+  background: var(--accent);
+  color: var(--ink);
+}
+body:is([data-palette=dusk],[data-palette=milk]) .chain-cover > div {
+  /* chain7.js sets the card colours inline. */
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+}
+body:is([data-palette=dusk],[data-palette=milk]) :is(#badge.warn,#studio .amber,#reportBody .riskList),
+body:is([data-palette=dusk],[data-palette=milk]) :is(.bone-ui .rig-warning,.b7 .b7warn) { color: var(--warn); }
+body:is([data-palette=dusk],[data-palette=milk]) #reportBody.warning { border-color: var(--warn); }
+body:is([data-palette=dusk],[data-palette=milk]) #reportBody.failed,
+body:is([data-palette=dusk],[data-palette=milk]) .bone-ui :is(.bone-confirm,.bone-danger) {
+  background: var(--alert);
+  border-color: var(--danger);
+}
+body:is([data-palette=dusk],[data-palette=milk]) #studio #reportBody.failed .message,
+body:is([data-palette=dusk],[data-palette=milk]) .bone-ui .bone-danger { color: var(--danger); }

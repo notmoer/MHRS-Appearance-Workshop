@@ -1,0 +1,15 @@
+#viewer:not(.full) #fullSearch{display:none}#viewer.full #fullSearch{color:var(--mint);border:1px solid var(--line)}
+#top #query.floating{position:fixed;top:5px;left:50%;transform:translateX(-50%);height:36px;width:calc(100vw - 16px);z-index:601}
+#top #query:focus-within{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint)}
+#query input{min-width:0;color:var(--fg);padding:0;height:100%}#query input::placeholder{color:var(--muted)}
+#found,#findNote{position:fixed;z-index:600;background:var(--surface,var(--panel));color:var(--fg);border:1px solid var(--line);box-shadow:0 10px 24px #0004;border-radius:12px}
+#found{padding:5px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#found button{width:100%;display:flex;flex-direction:column;align-items:stretch;text-align:left;white-space:normal;padding:7px 10px;min-height:44px;color:var(--fg);background:transparent;border:0;gap:2px}
+#found button[aria-selected=true],#found button:active{background:var(--tint,var(--sel))}
+#found button b{font-weight:600}#found button[aria-selected=true] b{color:var(--mint)}
+#found small{white-space:normal;overflow-wrap:anywhere}#found p{margin:8px;color:var(--muted)}
+#findNote{pointer-events:none;left:50%;bottom:10px;transform:translateX(-50%);padding:7px 12px;width:max-content;max-width:90vw;text-align:center}
+body #bench .foundTarget{outline:3px solid var(--mint)!important;outline-offset:-3px!important;box-shadow:inset 0 0 0 5px var(--base),0 0 0 2px var(--mint)!important;border-radius:7px;scroll-margin:10px;animation:targetBlink .7s ease-in-out 2 alternate}
+#boneDock .foundTarget{scroll-margin-top:95px!important}
+@keyframes targetBlink{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){body #bench .foundTarget{animation:none}}
