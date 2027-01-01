@@ -1,6 +1,6 @@
 # MHRS Appearance Workshop
 
-本包材质制作部分来自于uamo11/OpenManager
+本包材质制作部分来自于jostar0326/-
 
 **外观工坊 · 融合版** 是面向《怪物猎人崛起：曙光》的离线 Android 外观编辑工具。支持在手机上预览模型、调整材质与蒙皮，并分别制作 PC / STM 和 Switch / NSW 外观包。目标槽位为女性公会十字 `pl279`。
 
